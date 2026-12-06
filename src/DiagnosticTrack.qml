@@ -127,27 +127,32 @@ Item {
             property double initialTime
             property double initialSpan
             property bool pan
-            property bool drag
+            property bool dragging
             function time(xp) { return Math.round(initialTime + Math.max(0,Math.min(1,xp/width))*initialSpan) }
-            function clearRange() {host.rangeAnchorMs=-1;host.rangeEndMs=-1;drag=false}
-            onPressed: e=>{initialX=previousX=e.x;initialTime=track.start;initialSpan=track.span;pan=!!(e.modifiers&Qt.ShiftModifier);drag=false}
+            function clearRange() {host.rangeAnchorMs=-1;host.rangeEndMs=-1;dragging=false}
+            onPressed: e=>{initialX=previousX=e.x;initialTime=track.start;initialSpan=track.span;pan=!!(e.modifiers&Qt.ShiftModifier);dragging=false}
             onPositionChanged: e=>{
                 host.cursorFraction=Math.max(0,Math.min(1,e.x/width))
                 if(!(pressedButtons&Qt.LeftButton)) return
-                if(Math.abs(e.x-initialX)>4) drag=true
-                if(drag && pan){backend.panBy(Math.round((previousX-e.x)/width*initialSpan));previousX=e.x}
-                else if(drag){host.rangeAnchorMs=time(initialX);host.rangeEndMs=time(e.x)}
+                if(Math.abs(e.x-initialX)>4) dragging=true
+                if(dragging && pan){backend.panBy(Math.round((previousX-e.x)/width*initialSpan));previousX=e.x}
+                else if(dragging){host.rangeAnchorMs=time(initialX);host.rangeEndMs=time(e.x)}
             }
             onReleased: e=>{
-                if(drag && !pan) backend.zoomToRange(time(initialX),time(e.x))
-                else if(!drag) backend.focusAt(time(e.x))
+                if(dragging && !pan) backend.zoomToRange(time(initialX),time(e.x))
+                else if(!dragging) backend.focusAt(time(e.x))
                 clearRange()
             }
             onCanceled: clearRange()
             onExited: host.cursorFraction=-1
-            C.ToolTip.visible: containsMouse && !!track.sample && !pressed
+            readonly property var hoveredSample: containsMouse && !pressed ? track.sample : null
+            onHoveredSampleChanged: {
+                if (hoveredSample)
+                    C.ToolTip.show(track.detail(hoveredSample).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>"))
+                else
+                    C.ToolTip.hide()
+            }
             C.ToolTip.delay: 250
-            C.ToolTip.text: track.detail(track.sample).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\n/g,"<br>")
         }
     }
     Rectangle {anchors.bottom: parent.bottom; width: parent.width; height: 1; color: host.edge}
